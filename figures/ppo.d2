@@ -1,0 +1,488 @@
+direction: down
+
+# ============================================================================
+# PPO FOR LLMs - Comprehensive Visualization
+# ============================================================================
+
+# ============================================================================
+# SECTION A: HIGH-LEVEL PPO PIPELINE
+# ============================================================================
+
+section_a_title: "SECTION A: PPO Pipeline Overview" {
+  style.fill: "#37474f"
+  style.stroke: "#263238"
+  style.font-color: "#ffffff"
+  style.font-size: 24
+  style.bold: true
+  style.border-radius: 8
+}
+
+# ============================================================================
+# PHASE 1: ROLLOUT (Data Generation with Frozen Policy)
+# ============================================================================
+
+phase1: "PHASE 1: ROLLOUT (frozen weights)" {
+  style.fill: "#fafafa"
+  style.stroke: "#9e9e9e"
+  style.border-radius: 8
+  style.font-size: 20
+
+  direction: right
+
+  # Prompts as batch (vertical stack of sequences)
+  prompts: "Prompts (batch)" {
+    style.fill: "#e0e0e0"
+    style.stroke: "#9e9e9e"
+    style.border-radius: 4
+    style.font-size: 16
+
+    grid-rows: 2
+    p1: "What is 2+2?" { style.fill: "#eeeeee"; style.stroke: "#bdbdbd"; style.font-size: 12 }
+    p2: "Explain gravity" { style.fill: "#eeeeee"; style.stroke: "#bdbdbd"; style.font-size: 12 }
+  }
+
+  # Policy with backbone + LM head
+  policy_frozen: "Policy π_θ (FROZEN)" {
+    style.fill: "#e0e0e0"
+    style.stroke: "#9e9e9e"
+    style.border-radius: 8
+    style.font-size: 18
+
+    backbone: "LLM Backbone" {
+      style.fill: "#bdbdbd"
+      style.stroke: "#757575"
+      style.border-radius: 4
+      style.font-size: 16
+    }
+
+    lm_head: "LM Head" {
+      style.fill: "#9e9e9e"
+      style.stroke: "#616161"
+      style.border-radius: 4
+      style.font-size: 12
+    }
+
+    backbone -> lm_head: { style.stroke: "#757575" }
+  }
+
+  # Outputs: old_log_probs with token boxes
+  outputs: "old_log_probs (batch, seq_len)" {
+    style.fill: "#e0e0e0"
+    style.stroke: "#9e9e9e"
+    style.border-radius: 8
+    style.font-size: 16
+    style.bold: true
+
+    grid-rows: 2
+
+    seq1: "" {
+      style.fill: "#eeeeee"
+      style.stroke: "#bdbdbd"
+      style.border-radius: 4
+
+      grid-columns: 6
+      t1: "-0.5" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 11 }
+      t2: "-1.2" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 11 }
+      t3: "-0.8" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 11 }
+      t4: "-2.1" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 11 }
+      t5: "-0.3" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 11 }
+      t6: "-1.5" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 11 }
+    }
+
+    seq2: "" {
+      style.fill: "#eeeeee"
+      style.stroke: "#bdbdbd"
+      style.border-radius: 4
+
+      grid-columns: 6
+      t1: "-0.9" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 11 }
+      t2: "-1.8" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 11 }
+      t3: "-0.4" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 11 }
+      t4: "-1.1" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 11 }
+      t5: "[PAD]" { style.fill: "#e0e0e0"; style.stroke: "#9e9e9e"; style.opacity: 0.5; style.font-size: 11 }
+      t6: "[PAD]" { style.fill: "#e0e0e0"; style.stroke: "#9e9e9e"; style.opacity: 0.5; style.font-size: 11 }
+    }
+  }
+
+  prompts -> policy_frozen: "generate" { style.stroke: "#757575"; style.stroke-width: 2 }
+  policy_frozen -> outputs: "store" { style.stroke: "#757575"; style.stroke-width: 2 }
+}
+
+section_a_title -> phase1: { style.stroke-width: 0 }
+
+# ============================================================================
+# REWARD MODEL + VALUE HEAD + GAE COMPUTATION
+# ============================================================================
+
+reward_value: "REWARD & VALUE COMPUTATION" {
+  style.fill: "#fafafa"
+  style.stroke: "#bdbdbd"
+  style.border-radius: 8
+  style.font-size: 20
+
+  direction: right
+
+  # Reward model - simple box
+  reward_model: "Reward Model" {
+    style.fill: "#e8f5e9"
+    style.stroke: "#388e3c"
+    style.border-radius: 8
+    style.font-size: 18
+
+    desc: "R(response) → scalar" {
+      style.fill: transparent
+      style.stroke: transparent
+      style.font-size: 14
+    }
+  }
+
+  # Value model - same structure as frozen policy but with Value Head instead of LM Head
+  value_model: "Policy π_θ (FROZEN) + Value Head" {
+    style.fill: "#e0e0e0"
+    style.stroke: "#9e9e9e"
+    style.border-radius: 8
+    style.font-size: 18
+
+    backbone: "LLM Backbone" {
+      style.fill: "#bdbdbd"
+      style.stroke: "#757575"
+      style.border-radius: 4
+      style.font-size: 16
+    }
+
+    value_head: "Value Head" {
+      style.fill: "#ce93d8"
+      style.stroke: "#7b1fa2"
+      style.border-radius: 4
+      style.font-size: 12
+    }
+
+    backbone -> value_head: { style.stroke: "#757575" }
+  }
+
+  # GAE with vertical layout
+  gae: "GAE Advantage Computation" {
+    style.fill: "#fff3e0"
+    style.stroke: "#ff9800"
+    style.border-radius: 8
+    style.font-size: 18
+
+    grid-rows: 6
+
+    step1_label: "Step 1: TD Error (per token)" {
+      style.fill: transparent
+      style.stroke: transparent
+      style.font-size: 14
+      style.bold: true
+    }
+
+    delta_formula: ||latex
+\large \delta_t = r_t + \gamma \cdot V(s_{t+1}) - V(s_t)
+||
+
+    step2_label: "Step 2: Generalized Advantage Estimation" {
+      style.fill: transparent
+      style.stroke: transparent
+      style.font-size: 14
+      style.bold: true
+    }
+
+    gae_formula: ||latex
+\large A_t = \sum_{l=0}^{T-t} (\gamma \lambda)^l \cdot \delta_{t+l}
+||
+
+    params: "γ = 1.0 (no discount for LLMs), λ = 0.95" {
+      style.fill: "#ffe0b2"
+      style.stroke: "#f57c00"
+      style.border-radius: 4
+      style.font-size: 12
+    }
+
+    advantages: "Advantages A (batch, seq_len)" {
+      style.fill: "#ffcc80"
+      style.stroke: "#ef6c00"
+      style.border-radius: 4
+      style.font-size: 14
+      style.bold: true
+    }
+  }
+
+  reward_model -> gae: "R" { style.stroke: "#388e3c"; style.stroke-width: 2 }
+  value_model -> gae: "V(s_t)" { style.stroke: "#7b1fa2"; style.stroke-width: 2 }
+}
+
+phase1 -> reward_value: "responses" { style.stroke: "#757575"; style.stroke-width: 2 }
+
+# ============================================================================
+# PHASE 2: PPO UPDATE (Training with Current Policy)
+# ============================================================================
+
+phase2: "PHASE 2: PPO UPDATE (training)" {
+  style.fill: "#e3f2fd"
+  style.stroke: "#1976d2"
+  style.border-radius: 8
+  style.font-size: 20
+
+  direction: right
+
+  # Generated sequences (from rollout) - input to policy
+  generated_seqs: "Generated Sequences" {
+    style.fill: "#bbdefb"
+    style.stroke: "#1976d2"
+    style.border-radius: 4
+    style.font-size: 14
+
+    grid-rows: 2
+    s1: "[The, answer, is, 4, ., EOS]" { style.fill: "#e3f2fd"; style.stroke: "#1976d2"; style.font-size: 11 }
+    s2: "[Gravity, is, a, force, PAD, PAD]" { style.fill: "#e3f2fd"; style.stroke: "#1976d2"; style.font-size: 11 }
+  }
+
+  # Policy with backbone + LM head (training)
+  policy_train: "Policy π_θ (TRAINING)" {
+    style.fill: "#bbdefb"
+    style.stroke: "#1976d2"
+    style.border-radius: 8
+    style.font-size: 18
+
+    backbone: "LLM Backbone" {
+      style.fill: "#90caf9"
+      style.stroke: "#1565c0"
+      style.border-radius: 4
+      style.font-size: 16
+    }
+
+    lm_head: "LM Head" {
+      style.fill: "#64b5f6"
+      style.stroke: "#1976d2"
+      style.border-radius: 4
+      style.font-size: 12
+    }
+
+    backbone -> lm_head: { style.stroke: "#1565c0" }
+  }
+
+  # Current log_probs output
+  current_logprobs: "log_probs (batch, seq_len)" {
+    style.fill: "#bbdefb"
+    style.stroke: "#1976d2"
+    style.border-radius: 8
+    style.font-size: 16
+    style.bold: true
+
+    grid-rows: 2
+
+    seq1: "" {
+      style.fill: "#e3f2fd"
+      style.stroke: "#1976d2"
+      style.border-radius: 4
+
+      grid-columns: 6
+      t1: "-0.4" { style.fill: "#bbdefb"; style.stroke: "#1976d2"; style.font-size: 11 }
+      t2: "-1.3" { style.fill: "#bbdefb"; style.stroke: "#1976d2"; style.font-size: 11 }
+      t3: "-0.6" { style.fill: "#bbdefb"; style.stroke: "#1976d2"; style.font-size: 11 }
+      t4: "-1.9" { style.fill: "#bbdefb"; style.stroke: "#1976d2"; style.font-size: 11 }
+      t5: "-0.2" { style.fill: "#bbdefb"; style.stroke: "#1976d2"; style.font-size: 11 }
+      t6: "-1.3" { style.fill: "#bbdefb"; style.stroke: "#1976d2"; style.font-size: 11 }
+    }
+
+    seq2: "" {
+      style.fill: "#e3f2fd"
+      style.stroke: "#1976d2"
+      style.border-radius: 4
+
+      grid-columns: 6
+      t1: "-1.1" { style.fill: "#bbdefb"; style.stroke: "#1976d2"; style.font-size: 11 }
+      t2: "-1.6" { style.fill: "#bbdefb"; style.stroke: "#1976d2"; style.font-size: 11 }
+      t3: "-0.5" { style.fill: "#bbdefb"; style.stroke: "#1976d2"; style.font-size: 11 }
+      t4: "-1.0" { style.fill: "#bbdefb"; style.stroke: "#1976d2"; style.font-size: 11 }
+      t5: "[PAD]" { style.fill: "#e0e0e0"; style.stroke: "#9e9e9e"; style.opacity: 0.5; style.font-size: 11 }
+      t6: "[PAD]" { style.fill: "#e0e0e0"; style.stroke: "#9e9e9e"; style.opacity: 0.5; style.font-size: 11 }
+    }
+  }
+
+  generated_seqs -> policy_train: "forward" { style.stroke: "#1976d2"; style.stroke-width: 2 }
+  policy_train -> current_logprobs: "" { style.stroke: "#1976d2"; style.stroke-width: 2 }
+}
+
+reward_value -> phase2: "advantages A" { style.stroke: "#ff9800"; style.stroke-width: 2 }
+
+# ============================================================================
+# STEP 1: IMPORTANCE RATIO (PER TOKEN)
+# ============================================================================
+
+ratio_step: "STEP 1: Importance Ratio (PER TOKEN)" {
+  style.fill: "#fff8e1"
+  style.stroke: "#ffa000"
+  style.border-radius: 8
+  style.font-size: 20
+
+  grid-rows: 4
+
+  formula: ||latex
+\large r_t(\theta) = \frac{\pi_\theta(a_t|s_t)}{\pi_{old}(a_t|s_t)} = \exp(\log \pi_\theta - \log \pi_{old})
+||
+
+  note: "Each token has its OWN ratio - can diverge differently from old policy" {
+    style.fill: transparent
+    style.stroke: transparent
+    style.font-size: 16
+  }
+
+  sequences: "Per-Token Ratios" {
+    style.fill: "#ffe0b2"
+    style.stroke: "#f57c00"
+    style.border-radius: 4
+    style.font-size: 16
+
+    grid-rows: 2
+
+    seq1: "Seq 1 (A=+1.5)" {
+      style.fill: "#ffcc80"
+      style.stroke: "#ef6c00"
+      style.border-radius: 4
+      style.font-size: 14
+
+      grid-columns: 6
+      t1: "r=1.1" { style.fill: "#fff3e0"; style.stroke: "#ffa000"; style.font-size: 12 }
+      t2: "r=0.9" { style.fill: "#fff3e0"; style.stroke: "#ffa000"; style.font-size: 12 }
+      t3: "r=1.5" { style.fill: "#ffcdd2"; style.stroke: "#c62828"; style.font-size: 12 }
+      t4: "r=0.7" { style.fill: "#ffcdd2"; style.stroke: "#c62828"; style.font-size: 12 }
+      t5: "r=1.0" { style.fill: "#fff3e0"; style.stroke: "#ffa000"; style.font-size: 12 }
+      t6: "r=1.2" { style.fill: "#fff3e0"; style.stroke: "#ffa000"; style.font-size: 12 }
+    }
+
+    seq2: "Seq 2 (A=-0.8)" {
+      style.fill: "#ffcc80"
+      style.stroke: "#ef6c00"
+      style.border-radius: 4
+      style.font-size: 14
+
+      grid-columns: 6
+      t1: "r=0.8" { style.fill: "#fff3e0"; style.stroke: "#ffa000"; style.font-size: 12 }
+      t2: "r=1.3" { style.fill: "#ffcdd2"; style.stroke: "#c62828"; style.font-size: 12 }
+      t3: "r=0.95" { style.fill: "#fff3e0"; style.stroke: "#ffa000"; style.font-size: 12 }
+      t4: "r=1.1" { style.fill: "#fff3e0"; style.stroke: "#ffa000"; style.font-size: 12 }
+      t5: "[PAD]" { style.fill: "#e0e0e0"; style.stroke: "#9e9e9e"; style.opacity: 0.4; style.font-size: 12 }
+      t6: "[PAD]" { style.fill: "#e0e0e0"; style.stroke: "#9e9e9e"; style.opacity: 0.4; style.font-size: 12 }
+    }
+  }
+
+  highlight: "Red = ratio outside [0.8, 1.2] bounds (will be clipped)" {
+    style.fill: "#ffcdd2"
+    style.stroke: "#c62828"
+    style.border-radius: 4
+    style.font-size: 14
+  }
+}
+
+phase2 -> ratio_step: "exp(log_p - old_log_p)" { style.stroke: "#ffa000"; style.stroke-width: 2 }
+
+# ============================================================================
+# STEP 2: CLIPPING FORMULA (High-Level)
+# ============================================================================
+
+clip_step: "STEP 2: Clip & Pessimistic Loss (PER TOKEN)" {
+  style.fill: "#ffebee"
+  style.stroke: "#c62828"
+  style.border-radius: 8
+  style.font-size: 20
+
+  grid-rows: 7
+
+  why_token_note: "WHY TOKEN-LEVEL? Fork tokens (e.g., 'Wait', 'However') can have HIGH ratios\nwhile common tokens stay near 1.0. Token-level clipping handles this heterogeneity." {
+    style.fill: transparent
+    style.stroke: transparent
+    style.font-size: 14
+  }
+
+  clip_formula: ||latex
+\large r_{clipped} = \text{clip}(r_t, 1-\epsilon, 1+\epsilon) \quad \text{where } \epsilon = 0.2 \rightarrow [0.8, 1.2]
+||
+
+  loss_formula: ||latex
+\large L_t^{CLIP} = \min(r_t \cdot A_t, \; r_{clipped} \cdot A_t)
+||
+
+  why: "Why min()? Takes the WORSE outcome (pessimistic)\n→ Removes incentive to change policy too drastically" {
+    style.fill: transparent
+    style.stroke: transparent
+    style.font-size: 16
+  }
+
+  # Advantage broadcasting - show r * A per token with same A across sequence
+  broadcast_visual: "Advantages broadcast: sequence-level A applied to each token's ratio" {
+    style.fill: "#fce4ec"
+    style.stroke: "#c62828"
+    style.border-radius: 4
+    style.font-size: 14
+
+    grid-rows: 2
+
+    # Seq 1: A = +1.5 (positive)
+    seq1: "Seq 1:  A* = +1.5" {
+      style.fill: "#c8e6c9"
+      style.stroke: "#388e3c"
+      style.border-radius: 4
+      style.font-size: 13
+
+      grid-columns: 6
+      t1: "r·A*\n1.1·1.5" { style.fill: "#e8f5e9"; style.stroke: "#388e3c"; style.font-size: 10 }
+      t2: "r·A*\n0.9·1.5" { style.fill: "#e8f5e9"; style.stroke: "#388e3c"; style.font-size: 10 }
+      t3: "r·A*\n1.5·1.5" { style.fill: "#e8f5e9"; style.stroke: "#388e3c"; style.font-size: 10 }
+      t4: "r·A*\n0.7·1.5" { style.fill: "#e8f5e9"; style.stroke: "#388e3c"; style.font-size: 10 }
+      t5: "r·A*\n1.0·1.5" { style.fill: "#e8f5e9"; style.stroke: "#388e3c"; style.font-size: 10 }
+      t6: "r·A*\n1.2·1.5" { style.fill: "#e8f5e9"; style.stroke: "#388e3c"; style.font-size: 10 }
+    }
+
+    # Seq 2: A = -0.8 (negative)
+    seq2: "Seq 2:  A* = -0.8" {
+      style.fill: "#ffcdd2"
+      style.stroke: "#c62828"
+      style.border-radius: 4
+      style.font-size: 13
+
+      grid-columns: 6
+      t1: "r·A*\n0.8·-0.8" { style.fill: "#ffebee"; style.stroke: "#c62828"; style.font-size: 10 }
+      t2: "r·A*\n1.3·-0.8" { style.fill: "#ffebee"; style.stroke: "#c62828"; style.font-size: 10 }
+      t3: "r·A*\n0.95·-0.8" { style.fill: "#ffebee"; style.stroke: "#c62828"; style.font-size: 10 }
+      t4: "r·A*\n1.1·-0.8" { style.fill: "#ffebee"; style.stroke: "#c62828"; style.font-size: 10 }
+      t5: "[PAD]" { style.fill: "#e0e0e0"; style.stroke: "#9e9e9e"; style.opacity: 0.5; style.font-size: 10 }
+      t6: "[PAD]" { style.fill: "#e0e0e0"; style.stroke: "#9e9e9e"; style.opacity: 0.5; style.font-size: 10 }
+    }
+  }
+
+}
+
+ratio_step -> clip_step: "clip per token" { style.stroke: "#c62828"; style.stroke-width: 2 }
+clip_step -> final_step: "sum & mean" { style.stroke: "#c2185b"; style.stroke-width: 2 }
+
+# ============================================================================
+# STEP 3: AGGREGATION & FINAL LOSS
+# ============================================================================
+
+final_step: "STEP 3: Aggregate & Final Loss" {
+  style.fill: "#fce4ec"
+  style.stroke: "#c2185b"
+  style.border-radius: 8
+  style.font-size: 20
+
+  grid-rows: 3
+
+  agg_formula: ||latex
+\large L_{PPO} = -\frac{(mask \cdot L_t^{CLIP}).sum()}{mask.sum()}
+||
+
+  note: "Masked mean over all tokens in batch\nNegate because optimizer minimizes but we want to maximize objective" {
+    style.fill: transparent
+    style.stroke: transparent
+    style.font-size: 16
+  }
+
+  result: "Final PPO Loss (scalar)" {
+    style.fill: "#f8bbd0"
+    style.stroke: "#c2185b"
+    style.border-radius: 4
+    style.font-size: 18
+    style.bold: true
+  }
+}
