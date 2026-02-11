@@ -1,0 +1,790 @@
+direction: down
+
+# ============================================================================
+# GSPO FOR LLMs - Group Sequence Policy Optimization (Qwen3)
+# ============================================================================
+
+title: "GSPO Pipeline Overview" {
+  style.fill: "#e65100"
+  style.stroke: "#bf360c"
+  style.font-color: "#ffffff"
+  style.font-size: 24
+  style.bold: true
+  style.border-radius: 8
+}
+
+key_insight: "KEY INSIGHT: Sequence-level ratios! Aggregate tokens THEN clip for MoE stability." {
+  style.fill: "#fff3e0"
+  style.stroke: "#ff9800"
+  style.border-radius: 8
+  style.font-size: 16
+  style.bold: true
+}
+
+title -> key_insight: { style.stroke-width: 0 }
+
+# ============================================================================
+# PHASE 1: ROLLOUT - Generate G samples per prompt (same as GRPO)
+# ============================================================================
+
+phase1: "PHASE 1: ROLLOUT (frozen weights) - Generate G samples per prompt" {
+  style.fill: "#fafafa"
+  style.stroke: "#9e9e9e"
+  style.border-radius: 8
+  style.font-size: 20
+
+  direction: right
+
+  # Prompts - 2 prompts, each generates G=2 samples
+  prompts: "Prompts (num_prompts=2)" {
+    style.fill: "#e0e0e0"
+    style.stroke: "#9e9e9e"
+    style.border-radius: 4
+    style.font-size: 16
+
+    grid-rows: 2
+
+    p1: "" {
+      style.fill: "#eeeeee"
+      style.stroke: "#bdbdbd"
+      style.border-radius: 4
+
+      grid-columns: 4
+      t1: "What\n101" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 11 }
+      t2: "is\n42" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 11 }
+      t3: "2+2\n892" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 11 }
+      t4: "?\n30" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 11 }
+    }
+
+    p2: "" {
+      style.fill: "#eeeeee"
+      style.stroke: "#bdbdbd"
+      style.border-radius: 4
+
+      grid-columns: 4
+      t1: "Explain\n2087" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 11 }
+      t2: "grav\n1456" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 11 }
+      t3: "ity\n523" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 11 }
+      t4: "[PAD]\n0" { style.fill: "#e0e0e0"; style.stroke: "#9e9e9e"; style.opacity: 0.5; style.font-size: 11 }
+    }
+  }
+
+  # Policy (FROZEN)
+  policy_frozen: "Policy pi_theta (FROZEN)" {
+    style.fill: "#e0e0e0"
+    style.stroke: "#9e9e9e"
+    style.border-radius: 8
+    style.font-size: 18
+
+    grid-rows: 2
+    grid-gap: 0
+
+    backbone: "LLM Backbone" {
+      style.fill: "#bdbdbd"
+      style.stroke: "#757575"
+      style.border-radius: 4
+      style.font-size: 16
+    }
+
+    lm_head: "LM Head" {
+      style.fill: "#9e9e9e"
+      style.stroke: "#616161"
+      style.border-radius: 4
+      style.font-size: 12
+    }
+
+    backbone -> lm_head: { style.stroke: "#757575" }
+  }
+
+  # Outputs: G=2 samples per prompt, grouped together
+  outputs: "old_log_probs (batch=4, seq_len) - G=2 samples per prompt" {
+    style.fill: "#e0e0e0"
+    style.stroke: "#9e9e9e"
+    style.border-radius: 8
+    style.font-size: 14
+    style.bold: true
+
+    grid-rows: 2
+
+    # Group 1: 2 samples from prompt 1
+    group1: "Group 1 (prompt 1)" {
+      style.fill: "#ffe0b2"
+      style.stroke: "#f57c00"
+      style.stroke-dash: 3
+      style.border-radius: 4
+      style.font-size: 12
+
+      grid-rows: 2
+
+      s1: "" {
+        style.fill: "#fff3e0"
+        style.stroke: "#ff9800"
+        grid-columns: 6
+        t1: "-0.5" { style.fill: "#fff8e1"; style.stroke: "#ff9800"; style.font-size: 10 }
+        t2: "-1.2" { style.fill: "#fff8e1"; style.stroke: "#ff9800"; style.font-size: 10 }
+        t3: "-0.8" { style.fill: "#fff8e1"; style.stroke: "#ff9800"; style.font-size: 10 }
+        t4: "-2.1" { style.fill: "#fff8e1"; style.stroke: "#ff9800"; style.font-size: 10 }
+        t5: "-0.3" { style.fill: "#fff8e1"; style.stroke: "#ff9800"; style.font-size: 10 }
+        t6: "-1.5" { style.fill: "#fff8e1"; style.stroke: "#ff9800"; style.font-size: 10 }
+      }
+
+      s2: "" {
+        style.fill: "#fff3e0"
+        style.stroke: "#ff9800"
+        grid-columns: 6
+        t1: "-0.7" { style.fill: "#fff8e1"; style.stroke: "#ff9800"; style.font-size: 10 }
+        t2: "-1.0" { style.fill: "#fff8e1"; style.stroke: "#ff9800"; style.font-size: 10 }
+        t3: "-0.9" { style.fill: "#fff8e1"; style.stroke: "#ff9800"; style.font-size: 10 }
+        t4: "-1.8" { style.fill: "#fff8e1"; style.stroke: "#ff9800"; style.font-size: 10 }
+        t5: "-0.4" { style.fill: "#fff8e1"; style.stroke: "#ff9800"; style.font-size: 10 }
+        t6: "-1.2" { style.fill: "#fff8e1"; style.stroke: "#ff9800"; style.font-size: 10 }
+      }
+    }
+
+    # Group 2: 2 samples from prompt 2
+    group2: "Group 2 (prompt 2)" {
+      style.fill: "#b2dfdb"
+      style.stroke: "#00897b"
+      style.stroke-dash: 3
+      style.border-radius: 4
+      style.font-size: 12
+
+      grid-rows: 2
+
+      s1: "" {
+        style.fill: "#e0f2f1"
+        style.stroke: "#26a69a"
+        grid-columns: 6
+        t1: "-0.9" { style.fill: "#e0f7fa"; style.stroke: "#26a69a"; style.font-size: 10 }
+        t2: "-1.8" { style.fill: "#e0f7fa"; style.stroke: "#26a69a"; style.font-size: 10 }
+        t3: "-0.4" { style.fill: "#e0f7fa"; style.stroke: "#26a69a"; style.font-size: 10 }
+        t4: "-1.1" { style.fill: "#e0f7fa"; style.stroke: "#26a69a"; style.font-size: 10 }
+        t5: "[PAD]" { style.fill: "#e0e0e0"; style.stroke: "#9e9e9e"; style.opacity: 0.5; style.font-size: 10 }
+        t6: "[PAD]" { style.fill: "#e0e0e0"; style.stroke: "#9e9e9e"; style.opacity: 0.5; style.font-size: 10 }
+      }
+
+      s2: "" {
+        style.fill: "#e0f2f1"
+        style.stroke: "#26a69a"
+        grid-columns: 6
+        t1: "-1.1" { style.fill: "#e0f7fa"; style.stroke: "#26a69a"; style.font-size: 10 }
+        t2: "-1.5" { style.fill: "#e0f7fa"; style.stroke: "#26a69a"; style.font-size: 10 }
+        t3: "-0.6" { style.fill: "#e0f7fa"; style.stroke: "#26a69a"; style.font-size: 10 }
+        t4: "-0.9" { style.fill: "#e0f7fa"; style.stroke: "#26a69a"; style.font-size: 10 }
+        t5: "-0.5" { style.fill: "#e0f7fa"; style.stroke: "#26a69a"; style.font-size: 10 }
+        t6: "[PAD]" { style.fill: "#e0e0e0"; style.stroke: "#9e9e9e"; style.opacity: 0.5; style.font-size: 10 }
+      }
+    }
+  }
+
+  prompts -> policy_frozen: "sample G=2 times" { style.stroke: "#757575"; style.stroke-width: 2 }
+  policy_frozen -> outputs: "store" { style.stroke: "#757575"; style.stroke-width: 2 }
+}
+
+key_insight -> phase1: { style.stroke-width: 0 }
+
+# ============================================================================
+# REWARD & ADVANTAGE - Same as GRPO (No Value Head!)
+# ============================================================================
+
+reward_section: "REWARD & GROUP ADVANTAGE (Same as GRPO - No Value Head!)" {
+  style.fill: "#fafafa"
+  style.stroke: "#bdbdbd"
+  style.border-radius: 8
+  style.font-size: 20
+
+  grid-rows: 3
+
+  # Row 1: Why text at top
+  why_text: "Same as GRPO: Group-relative advantages from reward statistics, no learned critic needed." {
+    style.fill: transparent
+    style.stroke: transparent
+    style.font-size: 13
+  }
+
+  # Row 2: Value Head (left) and Reward Model (right)
+  models_row: "" {
+    style.fill: transparent
+    style.stroke: transparent
+
+    direction: right
+
+    # Crossed out value head (left)
+    no_value: "Value Head" {
+      style.fill: "#ffebee"
+      style.stroke: "#c62828"
+      style.border-radius: 8
+      style.font-size: 18
+      style.opacity: 0.5
+
+      grid-rows: 2
+
+      crossed: "NOT NEEDED" {
+        style.fill: "#ffcdd2"
+        style.stroke: "#c62828"
+        style.border-radius: 4
+        style.font-size: 14
+        style.bold: true
+      }
+
+      why: "GSPO inherits GRPO's\ngroup-based advantages" {
+        style.fill: transparent
+        style.stroke: transparent
+        style.font-size: 12
+      }
+    }
+
+    # Reward model (right)
+    reward_model: "Reward Model" {
+      style.fill: "#e8f5e9"
+      style.stroke: "#388e3c"
+      style.border-radius: 8
+      style.font-size: 18
+
+      grid-rows: 2
+
+      desc: "R(response) -> scalar per sequence" {
+        style.fill: transparent
+        style.stroke: transparent
+        style.font-size: 14
+      }
+
+      # Rewards grouped
+      rewards: "Rewards (batch=4)" {
+        style.fill: "#c8e6c9"
+        style.stroke: "#2e7d32"
+        style.border-radius: 4
+        style.font-size: 12
+
+        grid-rows: 2
+
+        g1: "Group 1" {
+          style.fill: "#ffe0b2"
+          style.stroke: "#f57c00"
+          style.stroke-dash: 3
+          style.font-size: 11
+          grid-columns: 2
+          r1: "R1=+2.0" { style.fill: "#c8e6c9"; style.stroke: "#388e3c"; style.font-size: 11 }
+          r2: "R2=-1.0" { style.fill: "#ffcdd2"; style.stroke: "#c62828"; style.font-size: 11 }
+        }
+
+        g2: "Group 2" {
+          style.fill: "#b2dfdb"
+          style.stroke: "#00897b"
+          style.stroke-dash: 3
+          style.font-size: 11
+          grid-columns: 2
+          r3: "R3=+0.5" { style.fill: "#c8e6c9"; style.stroke: "#388e3c"; style.font-size: 11 }
+          r4: "R4=+1.5" { style.fill: "#c8e6c9"; style.stroke: "#388e3c"; style.font-size: 11 }
+        }
+      }
+    }
+  }
+
+  # Row 3: Group advantage computation
+  group_adv: "Group Advantage Computation (identical to GRPO)" {
+    style.fill: "#fff3e0"
+    style.stroke: "#ff9800"
+    style.border-radius: 8
+    style.font-size: 18
+
+    grid-rows: 3
+
+    formula: ||latex
+\large A_i = \frac{R_i - \text{mean}(R)}{\text{std}(R) + \epsilon}
+||
+
+    example: "Example (Group 1): mean=0.5, std=1.5 -> A1=+1.0, A2=-1.0" {
+      style.fill: transparent
+      style.stroke: transparent
+      style.font-size: 12
+    }
+
+    # Computed advantages grouped
+    advantages: "Advantages (batch=4) - SEQUENCE-LEVEL scalars" {
+      style.fill: "#ffcc80"
+      style.stroke: "#ef6c00"
+      style.border-radius: 4
+      style.font-size: 12
+
+      grid-rows: 2
+
+      g1: "Group 1" {
+        style.fill: "#ffe0b2"
+        style.stroke: "#f57c00"
+        style.stroke-dash: 3
+        style.font-size: 11
+        grid-columns: 2
+        a1: "A1=+1.0" { style.fill: "#c8e6c9"; style.stroke: "#388e3c"; style.font-size: 11 }
+        a2: "A2=-1.0" { style.fill: "#ffcdd2"; style.stroke: "#c62828"; style.font-size: 11 }
+      }
+
+      g2: "Group 2" {
+        style.fill: "#b2dfdb"
+        style.stroke: "#00897b"
+        style.stroke-dash: 3
+        style.font-size: 11
+        grid-columns: 2
+        a3: "A3=-0.7" { style.fill: "#ffcdd2"; style.stroke: "#c62828"; style.font-size: 11 }
+        a4: "A4=+0.7" { style.fill: "#c8e6c9"; style.stroke: "#388e3c"; style.font-size: 11 }
+      }
+    }
+  }
+
+  models_row.reward_model -> group_adv: "R" { style.stroke: "#388e3c"; style.stroke-width: 2 }
+}
+
+phase1 -> reward_section: "responses" { style.stroke: "#757575"; style.stroke-width: 2 }
+
+# ============================================================================
+# PHASE 2: GSPO UPDATE (training)
+# ============================================================================
+
+phase2: "PHASE 2: GSPO UPDATE (training)" {
+  style.fill: "#fff3e0"
+  style.stroke: "#ff9800"
+  style.border-radius: 8
+  style.font-size: 20
+
+  direction: right
+
+  # Generated sequences grouped
+  generated_seqs: "Generated Sequences (grouped)" {
+    style.fill: "#ffe0b2"
+    style.stroke: "#f57c00"
+    style.border-radius: 4
+    style.font-size: 14
+
+    grid-rows: 2
+
+    g1: "Group 1" {
+      style.fill: "#ffe0b2"
+      style.stroke: "#f57c00"
+      style.stroke-dash: 3
+      style.font-size: 11
+      grid-rows: 2
+      s1: "[The, answer, is, 4, ., EOS]" { style.fill: "#fff3e0"; style.stroke: "#ff9800"; style.font-size: 10 }
+      s2: "[It, equals, four, ., PAD, PAD]" { style.fill: "#fff3e0"; style.stroke: "#ff9800"; style.font-size: 10 }
+    }
+
+    g2: "Group 2" {
+      style.fill: "#b2dfdb"
+      style.stroke: "#00897b"
+      style.stroke-dash: 3
+      style.font-size: 11
+      grid-rows: 2
+      s3: "[Gravity, pulls, objects, down, PAD, PAD]" { style.fill: "#e0f2f1"; style.stroke: "#26a69a"; style.font-size: 10 }
+      s4: "[Mass, attracts, mass, ., EOS, PAD]" { style.fill: "#e0f2f1"; style.stroke: "#26a69a"; style.font-size: 10 }
+    }
+  }
+
+  # Policy (TRAINING)
+  policy_train: "Policy pi_theta (TRAINING)" {
+    style.fill: "#ffcc80"
+    style.stroke: "#ef6c00"
+    style.border-radius: 8
+    style.font-size: 18
+
+    grid-rows: 2
+    grid-gap: 0
+
+    backbone: "LLM Backbone" {
+      style.fill: "#ffb74d"
+      style.stroke: "#f57c00"
+      style.border-radius: 4
+      style.font-size: 16
+    }
+
+    lm_head: "LM Head" {
+      style.fill: "#ffa726"
+      style.stroke: "#ef6c00"
+      style.border-radius: 4
+      style.font-size: 12
+    }
+
+    backbone -> lm_head: { style.stroke: "#f57c00" }
+  }
+
+  # Current log_probs
+  current_logprobs: "log_probs (batch=4, seq_len)" {
+    style.fill: "#ffe0b2"
+    style.stroke: "#f57c00"
+    style.border-radius: 8
+    style.font-size: 14
+    style.bold: true
+
+    grid-rows: 2
+
+    g1: "Group 1" {
+      style.fill: "#ffe0b2"
+      style.stroke: "#f57c00"
+      style.stroke-dash: 3
+      style.font-size: 11
+
+      grid-rows: 2
+
+      seq1: "" {
+        style.fill: "#fff3e0"
+        style.stroke: "#ff9800"
+        grid-columns: 6
+        t1: "-0.4" { style.fill: "#fff8e1"; style.stroke: "#ff9800"; style.font-size: 10 }
+        t2: "-1.3" { style.fill: "#fff8e1"; style.stroke: "#ff9800"; style.font-size: 10 }
+        t3: "-0.6" { style.fill: "#fff8e1"; style.stroke: "#ff9800"; style.font-size: 10 }
+        t4: "-1.9" { style.fill: "#fff8e1"; style.stroke: "#ff9800"; style.font-size: 10 }
+        t5: "-0.2" { style.fill: "#fff8e1"; style.stroke: "#ff9800"; style.font-size: 10 }
+        t6: "-1.3" { style.fill: "#fff8e1"; style.stroke: "#ff9800"; style.font-size: 10 }
+      }
+
+      seq2: "" {
+        style.fill: "#fff3e0"
+        style.stroke: "#ff9800"
+        grid-columns: 6
+        t1: "-0.6" { style.fill: "#fff8e1"; style.stroke: "#ff9800"; style.font-size: 10 }
+        t2: "-1.1" { style.fill: "#fff8e1"; style.stroke: "#ff9800"; style.font-size: 10 }
+        t3: "-0.7" { style.fill: "#fff8e1"; style.stroke: "#ff9800"; style.font-size: 10 }
+        t4: "-1.6" { style.fill: "#fff8e1"; style.stroke: "#ff9800"; style.font-size: 10 }
+        t5: "[PAD]" { style.fill: "#e0e0e0"; style.stroke: "#9e9e9e"; style.opacity: 0.5; style.font-size: 10 }
+        t6: "[PAD]" { style.fill: "#e0e0e0"; style.stroke: "#9e9e9e"; style.opacity: 0.5; style.font-size: 10 }
+      }
+    }
+
+    g2: "Group 2" {
+      style.fill: "#b2dfdb"
+      style.stroke: "#00897b"
+      style.stroke-dash: 3
+      style.font-size: 11
+
+      grid-rows: 2
+
+      seq3: "" {
+        style.fill: "#e0f2f1"
+        style.stroke: "#26a69a"
+        grid-columns: 6
+        t1: "-1.0" { style.fill: "#e0f7fa"; style.stroke: "#26a69a"; style.font-size: 10 }
+        t2: "-1.7" { style.fill: "#e0f7fa"; style.stroke: "#26a69a"; style.font-size: 10 }
+        t3: "-0.5" { style.fill: "#e0f7fa"; style.stroke: "#26a69a"; style.font-size: 10 }
+        t4: "-1.0" { style.fill: "#e0f7fa"; style.stroke: "#26a69a"; style.font-size: 10 }
+        t5: "[PAD]" { style.fill: "#e0e0e0"; style.stroke: "#9e9e9e"; style.opacity: 0.5; style.font-size: 10 }
+        t6: "[PAD]" { style.fill: "#e0e0e0"; style.stroke: "#9e9e9e"; style.opacity: 0.5; style.font-size: 10 }
+      }
+
+      seq4: "" {
+        style.fill: "#e0f2f1"
+        style.stroke: "#26a69a"
+        grid-columns: 6
+        t1: "-1.2" { style.fill: "#e0f7fa"; style.stroke: "#26a69a"; style.font-size: 10 }
+        t2: "-1.4" { style.fill: "#e0f7fa"; style.stroke: "#26a69a"; style.font-size: 10 }
+        t3: "-0.7" { style.fill: "#e0f7fa"; style.stroke: "#26a69a"; style.font-size: 10 }
+        t4: "-0.8" { style.fill: "#e0f7fa"; style.stroke: "#26a69a"; style.font-size: 10 }
+        t5: "-0.3" { style.fill: "#e0f7fa"; style.stroke: "#26a69a"; style.font-size: 10 }
+        t6: "[PAD]" { style.fill: "#e0e0e0"; style.stroke: "#9e9e9e"; style.opacity: 0.5; style.font-size: 10 }
+      }
+    }
+  }
+
+  generated_seqs -> policy_train: "forward" { style.stroke: "#ef6c00"; style.stroke-width: 2 }
+  policy_train -> current_logprobs: "" { style.stroke: "#ef6c00"; style.stroke-width: 2 }
+}
+
+reward_section -> phase2: "group advantages A" { style.stroke: "#ff9800"; style.stroke-width: 2 }
+
+# ============================================================================
+# STEP 1: SEQUENCE-LEVEL IMPORTANCE RATIO (KEY GSPO INNOVATION!)
+# ============================================================================
+
+ratio_step: "STEP 1: SEQUENCE-LEVEL Importance Ratio (GSPO's KEY INNOVATION!)" {
+  style.fill: "#ff6d00"
+  style.stroke: "#e65100"
+  style.font-color: "#ffffff"
+  style.border-radius: 8
+  style.font-size: 20
+
+  grid-rows: 5
+
+  contrast_box: "GRPO: Per-TOKEN ratios r_t = exp(log p - log p_old) for EACH token\nGSPO: Per-SEQUENCE ratio s_i = aggregate all tokens into ONE ratio" {
+    style.fill: "#fff3e0"
+    style.stroke: "#ff9800"
+    style.font-color: "#000000"
+    style.border-radius: 4
+    style.font-size: 14
+    style.bold: true
+  }
+
+  formula_label: "Length-normalized sequence ratio:" {
+    style.fill: transparent
+    style.stroke: transparent
+    style.font-size: 14
+  }
+
+  formula: ||latex
+\large s_i(\theta) = \exp\left(\frac{1}{|y_i|} \sum_{t=1}^{|y_i|} \left[\log \pi_\theta(y_t|...) - \log \pi_{old}(y_t|...)\right]\right)
+||
+
+  why_length: "WHY 1/|y_i|? Longer sequences would have larger log-prob sums.\nNormalization makes ratios comparable across different response lengths." {
+    style.fill: "#ffe0b2"
+    style.stroke: "#ff9800"
+    style.font-color: "#000000"
+    style.border-radius: 4
+    style.font-size: 12
+  }
+
+  # Visual aggregation example
+  aggregation_visual: "Aggregation Example (Sequence 1, length=6)" {
+    style.fill: "#fff8e1"
+    style.stroke: "#ffa000"
+    style.font-color: "#000000"
+    style.border-radius: 8
+    style.font-size: 14
+
+    grid-rows: 6
+
+    step1_label: "Token log-prob differences (log p - log p_old):" {
+      style.fill: transparent
+      style.stroke: transparent
+      style.font-size: 12
+    }
+
+    token_diffs: "" {
+      style.fill: "#ffe0b2"
+      style.stroke: "#f57c00"
+      style.border-radius: 4
+      grid-columns: 6
+      d1: "+0.1" { style.fill: "#c8e6c9"; style.stroke: "#388e3c"; style.font-size: 11 }
+      d2: "-0.1" { style.fill: "#ffcdd2"; style.stroke: "#c62828"; style.font-size: 11 }
+      d3: "+0.2" { style.fill: "#c8e6c9"; style.stroke: "#388e3c"; style.font-size: 11 }
+      d4: "+0.2" { style.fill: "#c8e6c9"; style.stroke: "#388e3c"; style.font-size: 11 }
+      d5: "+0.1" { style.fill: "#c8e6c9"; style.stroke: "#388e3c"; style.font-size: 11 }
+      d6: "+0.2" { style.fill: "#c8e6c9"; style.stroke: "#388e3c"; style.font-size: 11 }
+    }
+
+    step2: "Sum: 0.1 - 0.1 + 0.2 + 0.2 + 0.1 + 0.2 = 0.7" {
+      style.fill: transparent
+      style.stroke: transparent
+      style.font-size: 12
+    }
+
+    step3: "Divide by length: 0.7 / 6 = 0.117" {
+      style.fill: transparent
+      style.stroke: transparent
+      style.font-size: 12
+    }
+
+    step4: "Exponentiate: exp(0.117) = 1.124" {
+      style.fill: transparent
+      style.stroke: transparent
+      style.font-size: 12
+    }
+
+    result: "s_1 = 1.124 (ONE ratio for entire sequence!)" {
+      style.fill: "#ffcc80"
+      style.stroke: "#ef6c00"
+      style.border-radius: 4
+      style.font-size: 14
+      style.bold: true
+    }
+  }
+}
+
+phase2 -> ratio_step: "token log-probs" { style.stroke: "#e65100"; style.stroke-width: 2 }
+
+# ============================================================================
+# STEP 2: SEQUENCE-LEVEL CLIPPING (with TINY epsilon!)
+# ============================================================================
+
+clip_step: "STEP 2: Sequence-Level Clipping (TINY epsilon!)" {
+  style.fill: "#ffebee"
+  style.stroke: "#c62828"
+  style.border-radius: 8
+  style.font-size: 20
+
+  grid-rows: 6
+
+  epsilon_comparison: "CRITICAL DIFFERENCE: Epsilon values" {
+    style.fill: "#ffcdd2"
+    style.stroke: "#c62828"
+    style.border-radius: 4
+    style.font-size: 14
+    style.bold: true
+
+    grid-rows: 3
+
+    ppo_grpo: "PPO/GRPO: epsilon = 0.2 -> clip to [0.8, 1.2]" {
+      style.fill: transparent
+      style.stroke: transparent
+      style.font-size: 13
+    }
+
+    gspo: "GSPO: epsilon = 4e-4 -> clip to [0.9996, 1.0004]" {
+      style.fill: "#ff8a80"
+      style.stroke: "#d32f2f"
+      style.border-radius: 4
+      style.font-size: 13
+      style.bold: true
+    }
+
+    why_tiny: "WHY? Sequence ratios have MUCH smaller variance than token ratios.\nLength normalization compresses the scale -> need tighter bounds." {
+      style.fill: transparent
+      style.stroke: transparent
+      style.font-size: 11
+    }
+  }
+
+  clip_formula: ||latex
+\large s_{clipped} = \text{clip}(s_i, 1-\epsilon, 1+\epsilon) \quad \text{where } \epsilon = 4 \times 10^{-4}
+||
+
+  loss_formula: ||latex
+\large L_i^{GSPO} = \min(s_i \cdot A_i, \; s_{clipped} \cdot A_i)
+||
+
+  # Sequence-level visual (not token level!)
+  sequence_visual: "Sequence-Level Clipping (ONE clip decision per sequence)" {
+    style.fill: "#fff3e0"
+    style.stroke: "#ff9800"
+    style.border-radius: 4
+    style.font-size: 14
+
+    grid-rows: 4
+
+    seq1: "Seq 1: s=1.124, A=+1.0" {
+      style.fill: "#ffe0b2"
+      style.stroke: "#f57c00"
+      style.font-size: 12
+
+      grid-columns: 3
+      ratio: "s=1.124" { style.fill: "#ffcdd2"; style.stroke: "#c62828"; style.font-size: 11 }
+      clipped: "clip->1.0004" { style.fill: "#c8e6c9"; style.stroke: "#388e3c"; style.font-size: 11 }
+      result: "min(1.124, 1.0004)*1.0=1.0004" { style.fill: "#fff8e1"; style.stroke: "#ffa000"; style.font-size: 10 }
+    }
+
+    seq2: "Seq 2: s=0.998, A=-1.0" {
+      style.fill: "#ffe0b2"
+      style.stroke: "#f57c00"
+      style.font-size: 12
+
+      grid-columns: 3
+      ratio: "s=0.998" { style.fill: "#c8e6c9"; style.stroke: "#388e3c"; style.font-size: 11 }
+      clipped: "no clip" { style.fill: "#c8e6c9"; style.stroke: "#388e3c"; style.font-size: 11 }
+      result: "0.998*(-1.0)=-0.998" { style.fill: "#fff8e1"; style.stroke: "#ffa000"; style.font-size: 10 }
+    }
+
+    seq3: "Seq 3: s=1.001, A=-0.7" {
+      style.fill: "#b2dfdb"
+      style.stroke: "#00897b"
+      style.font-size: 12
+
+      grid-columns: 3
+      ratio: "s=1.001" { style.fill: "#c8e6c9"; style.stroke: "#388e3c"; style.font-size: 11 }
+      clipped: "no clip" { style.fill: "#c8e6c9"; style.stroke: "#388e3c"; style.font-size: 11 }
+      result: "1.001*(-0.7)=-0.701" { style.fill: "#e0f7fa"; style.stroke: "#26a69a"; style.font-size: 10 }
+    }
+
+    seq4: "Seq 4: s=0.995, A=+0.7" {
+      style.fill: "#b2dfdb"
+      style.stroke: "#00897b"
+      style.font-size: 12
+
+      grid-columns: 3
+      ratio: "s=0.995" { style.fill: "#ffcdd2"; style.stroke: "#c62828"; style.font-size: 11 }
+      clipped: "clip->0.9996" { style.fill: "#c8e6c9"; style.stroke: "#388e3c"; style.font-size: 11 }
+      result: "min(0.995, 0.9996)*0.7=0.697" { style.fill: "#e0f7fa"; style.stroke: "#26a69a"; style.font-size: 10 }
+    }
+  }
+
+  note: "No KL penalty in GSPO (unlike GRPO) - the tight clipping provides enough regularization" {
+    style.fill: transparent
+    style.stroke: transparent
+    style.font-size: 13
+  }
+}
+
+ratio_step -> clip_step: "sequence ratios s_i" { style.stroke: "#c62828"; style.stroke-width: 2 }
+
+# ============================================================================
+# FINAL LOSS
+# ============================================================================
+
+final_step: "STEP 3: Final GSPO Loss" {
+  style.fill: "#fce4ec"
+  style.stroke: "#c2185b"
+  style.border-radius: 8
+  style.font-size: 20
+
+  grid-rows: 3
+
+  final_formula: ||latex
+\large L_{GSPO} = -\frac{1}{B \cdot G} \sum_{i=1}^{B \cdot G} \min(s_i \cdot A_i, \; \text{clip}(s_i, 1-\epsilon, 1+\epsilon) \cdot A_i)
+||
+
+  implementation: "Implementation: seq_loss.mean() where seq_loss is per-sequence" {
+    style.fill: transparent
+    style.stroke: transparent
+    style.font-size: 14
+  }
+
+  note: "Simple mean over all sequences in batch (no token-level masking needed for the loss!)" {
+    style.fill: "#f8bbd9"
+    style.stroke: "#c2185b"
+    style.border-radius: 4
+    style.font-size: 12
+  }
+}
+
+clip_step -> final_step: "mean over sequences" { style.stroke: "#c2185b"; style.stroke-width: 2 }
+
+# ============================================================================
+# GSPO vs GRPO COMPARISON
+# ============================================================================
+
+comparison: "GSPO vs GRPO: Key Differences" {
+  style.fill: "#fff3e0"
+  style.stroke: "#ff6d00"
+  style.border-radius: 8
+  style.font-size: 18
+
+  grid-rows: 6
+
+  header: "Why GSPO? Stability for MoE (Mixture of Experts) models" {
+    style.fill: "#ffcc80"
+    style.stroke: "#ef6c00"
+    style.border-radius: 4
+    style.font-size: 14
+    style.bold: true
+  }
+
+  diff1: "GRPO: Token-level ratios r_t -> high variance, especially for 'fork' tokens" {
+    style.fill: transparent
+    style.stroke: transparent
+    style.font-size: 14
+  }
+
+  diff2: "GSPO: Sequence-level ratios s_i -> smoothed, length-normalized, stable" {
+    style.fill: "#ffe0b2"
+    style.stroke: "#ff9800"
+    style.border-radius: 4
+    style.font-size: 14
+  }
+
+  diff3: "GRPO: epsilon=0.2, needs KL penalty (beta) for regularization" {
+    style.fill: transparent
+    style.stroke: transparent
+    style.font-size: 14
+  }
+
+  diff4: "GSPO: epsilon=4e-4, NO KL penalty needed (tight clip is enough)" {
+    style.fill: "#ffe0b2"
+    style.stroke: "#ff9800"
+    style.border-radius: 4
+    style.font-size: 14
+  }
+
+  used_by: "Used by: Qwen3 series - especially effective for MoE architectures" {
+    style.fill: "#ffb74d"
+    style.stroke: "#f57c00"
+    style.border-radius: 4
+    style.font-size: 14
+    style.bold: true
+  }
+}
+
+final_step -> comparison: { style.stroke-width: 0 }
