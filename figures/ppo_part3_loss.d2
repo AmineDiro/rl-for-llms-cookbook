@@ -1,0 +1,174 @@
+direction: down
+
+# ============================================================================
+# PPO PART 3: THE CLIPPED OBJECTIVE
+# ============================================================================
+
+title: "Part 3: The Clipped Objective" {
+  style.fill: "#37474f"
+  style.stroke: "#263238"
+  style.font-color: "#ffffff"
+  style.font-size: 20
+  style.bold: true
+  style.border-radius: 8
+}
+
+# ============================================================================
+# STEP 1: IMPORTANCE RATIO
+# ============================================================================
+
+ratio_step: "Step 1: Importance Ratio (per token)" {
+  style.fill: "#fff8e1"
+  style.stroke: "#ffa000"
+  style.border-radius: 8
+  style.font-size: 16
+
+  grid-rows: 3
+
+  formula: ||latex
+\large r_t(\theta) = \frac{\pi_\theta(a_t|s_t)}{\pi_{old}(a_t|s_t)} = \exp(\log \pi_\theta - \log \pi_{old})
+||
+
+  note: "Each token has its OWN ratio - measures how much the policy changed for that specific token" {
+    style.fill: transparent
+    style.stroke: transparent
+    style.font-size: 11
+  }
+
+  # Per-token ratios visual
+  ratios: "" {
+    style.fill: "#ffe0b2"
+    style.stroke: "#f57c00"
+    style.border-radius: 4
+
+    grid-rows: 2
+
+    seq1: "Seq 1 (A=+0.3)" {
+      style.fill: "#c8e6c9"
+      style.stroke: "#388e3c"
+      style.border-radius: 4
+      style.font-size: 11
+
+      grid-columns: 5
+      t1: "r=1.1" { style.fill: "#e8f5e9"; style.stroke: "#388e3c"; style.font-size: 10 }
+      t2: "r=0.9" { style.fill: "#e8f5e9"; style.stroke: "#388e3c"; style.font-size: 10 }
+      t3: "r=1.5" { style.fill: "#ffcdd2"; style.stroke: "#c62828"; style.font-size: 10 }
+      t4: "r=0.7" { style.fill: "#ffcdd2"; style.stroke: "#c62828"; style.font-size: 10 }
+      t5: "r=1.0" { style.fill: "#e8f5e9"; style.stroke: "#388e3c"; style.font-size: 10 }
+    }
+
+    seq2: "Seq 2 (A=-0.4)" {
+      style.fill: "#ffcdd2"
+      style.stroke: "#c62828"
+      style.border-radius: 4
+      style.font-size: 11
+
+      grid-columns: 5
+      t1: "r=0.8" { style.fill: "#ffebee"; style.stroke: "#c62828"; style.font-size: 10 }
+      t2: "r=1.3" { style.fill: "#ffcdd2"; style.stroke: "#c62828"; style.font-size: 10 }
+      t3: "r=0.95" { style.fill: "#ffebee"; style.stroke: "#c62828"; style.font-size: 10 }
+      t4: "r=1.1" { style.fill: "#ffebee"; style.stroke: "#c62828"; style.font-size: 10 }
+      t5: "[PAD]" { style.fill: "#e0e0e0"; style.stroke: "#9e9e9e"; style.opacity: 0.4; style.font-size: 10 }
+    }
+  }
+}
+
+title -> ratio_step: { style.stroke-width: 0 }
+
+# ============================================================================
+# STEP 2: CLIPPING
+# ============================================================================
+
+clip_step: "Step 2: Clip & Take Minimum (pessimistic)" {
+  style.fill: "#ffebee"
+  style.stroke: "#c62828"
+  style.border-radius: 8
+  style.font-size: 16
+
+  grid-rows: 4
+
+  clip_formula: ||latex
+\large r_{clip} = \text{clip}(r_t, 1-\epsilon, 1+\epsilon) \quad \text{typically } \epsilon = 0.2
+||
+
+  loss_formula: ||latex
+\large L_t^{CLIP} = \min(r_t \cdot A, \; r_{clip} \cdot A)
+||
+
+  why: "min() always picks the WORSE outcome - conservative update that prevents drastic policy changes" {
+    style.fill: transparent
+    style.stroke: transparent
+    style.font-size: 11
+  }
+
+  # Visual showing clipped vs unclipped
+  cases: "" {
+    style.fill: "#fce4ec"
+    style.stroke: "#c62828"
+    style.border-radius: 4
+
+    grid-columns: 2
+
+    case_pos: "A > 0 (good response)" {
+      style.fill: "#c8e6c9"
+      style.stroke: "#388e3c"
+      style.border-radius: 4
+      style.font-size: 10
+
+      grid-rows: 2
+      c1: "r > 1.2: use clipped (cap reward)" { style.fill: "#e8f5e9"; style.stroke: "#388e3c"; style.font-size: 9 }
+      c2: "r < 0.8: use unclipped (full grad)" { style.fill: "#e8f5e9"; style.stroke: "#388e3c"; style.font-size: 9 }
+    }
+
+    case_neg: "A < 0 (bad response)" {
+      style.fill: "#ffcdd2"
+      style.stroke: "#c62828"
+      style.border-radius: 4
+      style.font-size: 10
+
+      grid-rows: 2
+      c1: "r < 0.8: use clipped (cap penalty)" { style.fill: "#ffebee"; style.stroke: "#c62828"; style.font-size: 9 }
+      c2: "r > 1.2: use unclipped (full grad)" { style.fill: "#ffebee"; style.stroke: "#c62828"; style.font-size: 9 }
+    }
+  }
+}
+
+ratio_step -> clip_step: "clip" { style.stroke: "#c62828"; style.stroke-width: 2 }
+
+# ============================================================================
+# STEP 3: AGGREGATION
+# ============================================================================
+
+final_step: "Step 3: Aggregate (masked mean)" {
+  style.fill: "#fce4ec"
+  style.stroke: "#c2185b"
+  style.border-radius: 8
+  style.font-size: 16
+
+  grid-rows: 2
+
+  agg_formula: ||latex
+\large L_{PPO} = -\frac{\sum_t (mask_t \cdot L_t^{CLIP})}{\sum_t mask_t}
+||
+
+  note: "Masked mean over all tokens in batch. Negative because we minimize loss but maximize objective." {
+    style.fill: transparent
+    style.stroke: transparent
+    style.font-size: 11
+  }
+}
+
+clip_step -> final_step: "aggregate" { style.stroke: "#c2185b"; style.stroke-width: 2 }
+
+# Key insight box
+insight: |md
+  **TRPO vs PPO**: TRPO constrains KL divergence (expensive 2nd order).
+  PPO clips the ratio directly (cheap 1st order). Same effect, way faster!
+| {
+  style.fill: "#e3f2fd"
+  style.stroke: "#1976d2"
+  style.border-radius: 4
+  style.font-size: 11
+}
+
+final_step -> insight: { style.stroke-width: 0 }

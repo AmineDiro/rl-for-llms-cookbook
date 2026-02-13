@@ -1,0 +1,220 @@
+direction: down
+
+# ============================================================================
+# PPO PART 2: REWARD, VALUE & ADVANTAGE COMPUTATION
+# ============================================================================
+
+title: "Part 2: Computing Advantages" {
+  style.fill: "#37474f"
+  style.stroke: "#263238"
+  style.font-color: "#ffffff"
+  style.font-size: 20
+  style.bold: true
+  style.border-radius: 8
+}
+
+# ============================================================================
+# REWARD MODEL + VALUE HEAD + GAE COMPUTATION
+# ============================================================================
+
+reward_value: "" {
+  style.fill: "#fafafa"
+  style.stroke: "#bdbdbd"
+  style.border-radius: 8
+
+  direction: right
+
+  # Input responses
+  responses: "Responses" {
+    style.fill: "#c8e6c9"
+    style.stroke: "#388e3c"
+    style.border-radius: 4
+    style.font-size: 12
+
+    grid-rows: 2
+    s1: "The answer is 4." { style.fill: "#e8f5e9"; style.stroke: "#388e3c"; style.font-size: 10 }
+    s2: "Gravity is a force..." { style.fill: "#e8f5e9"; style.stroke: "#388e3c"; style.font-size: 10 }
+  }
+
+  # Reward model
+  reward_model: |md
+    ## Reward Model
+    R(response) -> scalar
+  | {
+    style.fill: "#e8f5e9"
+    style.stroke: "#388e3c"
+    style.border-radius: 8
+    style.font-size: 14
+  }
+
+  # Value model
+  value_model: |md
+    ## Value Head
+    V(state) -> scalar
+  | {
+    style.fill: "#e1bee7"
+    style.stroke: "#7b1fa2"
+    style.border-radius: 8
+    style.font-size: 14
+  }
+
+  # Rewards output
+  rewards: "Rewards R" {
+    style.fill: "#c8e6c9"
+    style.stroke: "#388e3c"
+    style.border-radius: 4
+    style.font-size: 12
+
+    grid-rows: 2
+    r1: "+0.8" { style.fill: "#e8f5e9"; style.stroke: "#388e3c"; style.font-size: 11 }
+    r2: "-0.3" { style.fill: "#ffcdd2"; style.stroke: "#c62828"; style.font-size: 11 }
+  }
+
+  # Values output
+  values: "Values V" {
+    style.fill: "#e1bee7"
+    style.stroke: "#7b1fa2"
+    style.border-radius: 4
+    style.font-size: 12
+
+    grid-rows: 2
+    v1: "+0.5" { style.fill: "#f3e5f5"; style.stroke: "#7b1fa2"; style.font-size: 11 }
+    v2: "+0.1" { style.fill: "#f3e5f5"; style.stroke: "#7b1fa2"; style.font-size: 11 }
+  }
+
+  responses -> reward_model: { style.stroke: "#388e3c"; style.stroke-width: 2 }
+  responses -> value_model: { style.stroke: "#7b1fa2"; style.stroke-width: 2 }
+  reward_model -> rewards: { style.stroke: "#388e3c"; style.stroke-width: 2 }
+  value_model -> values: { style.stroke: "#7b1fa2"; style.stroke-width: 2 }
+}
+
+title -> reward_value: { style.stroke-width: 0 }
+
+# ============================================================================
+# GAE COMPUTATION
+# ============================================================================
+
+gae: "GAE: Generalized Advantage Estimation" {
+  style.fill: "#fff3e0"
+  style.stroke: "#ff9800"
+  style.border-radius: 8
+  style.font-size: 16
+
+  grid-rows: 3
+
+  formula1: ||latex
+\large A_t = R_t - V(s_t) + \gamma \lambda \cdot A_{t+1}
+||
+
+  note: "For LLMs: gamma=1.0 (no discount), lambda=0.95" {
+    style.fill: transparent
+    style.stroke: transparent
+    style.font-size: 12
+  }
+
+  advantages: "Advantages A (per sequence)" {
+    style.fill: "#ffcc80"
+    style.stroke: "#ef6c00"
+    style.border-radius: 4
+    style.font-size: 12
+
+    grid-columns: 2
+    a1: "A1 = +0.3" { style.fill: "#c8e6c9"; style.stroke: "#388e3c"; style.font-size: 11 }
+    a2: "A2 = -0.4" { style.fill: "#ffcdd2"; style.stroke: "#c62828"; style.font-size: 11 }
+  }
+}
+
+reward_value -> gae: "R, V" { style.stroke: "#ff9800"; style.stroke-width: 2 }
+
+# ============================================================================
+# PHASE 2: PPO UPDATE
+# ============================================================================
+
+phase2: "PPO Update Phase" {
+  style.fill: "#e3f2fd"
+  style.stroke: "#1976d2"
+  style.border-radius: 8
+  style.font-size: 16
+
+  direction: right
+
+  # Generated sequences fed back
+  seqs: "Same Sequences" {
+    style.fill: "#bbdefb"
+    style.stroke: "#1976d2"
+    style.border-radius: 4
+    style.font-size: 11
+
+    grid-rows: 2
+    s1: "[The, answer, is, 4, .]" { style.fill: "#e3f2fd"; style.stroke: "#1976d2"; style.font-size: 9 }
+    s2: "[Gravity, is, a, force]" { style.fill: "#e3f2fd"; style.stroke: "#1976d2"; style.font-size: 9 }
+  }
+
+  # Policy training
+  policy_train: |md
+    ## Policy pi_theta
+    ### (TRAINING)
+  | {
+    style.fill: "#90caf9"
+    style.stroke: "#1565c0"
+    style.border-radius: 8
+    style.font-size: 14
+  }
+
+  # Current log_probs
+  log_probs: "log_probs (current)" {
+    style.fill: "#bbdefb"
+    style.stroke: "#1976d2"
+    style.border-radius: 8
+    style.font-size: 12
+    style.bold: true
+
+    grid-rows: 2
+
+    seq1: "" {
+      style.fill: "#e3f2fd"
+      style.stroke: "#1976d2"
+      style.border-radius: 4
+
+      grid-columns: 5
+      t1: "-0.4" { style.fill: "#bbdefb"; style.stroke: "#1976d2"; style.font-size: 10 }
+      t2: "-1.3" { style.fill: "#bbdefb"; style.stroke: "#1976d2"; style.font-size: 10 }
+      t3: "-0.6" { style.fill: "#bbdefb"; style.stroke: "#1976d2"; style.font-size: 10 }
+      t4: "-1.9" { style.fill: "#bbdefb"; style.stroke: "#1976d2"; style.font-size: 10 }
+      t5: "-0.2" { style.fill: "#bbdefb"; style.stroke: "#1976d2"; style.font-size: 10 }
+    }
+
+    seq2: "" {
+      style.fill: "#e3f2fd"
+      style.stroke: "#1976d2"
+      style.border-radius: 4
+
+      grid-columns: 5
+      t1: "-1.1" { style.fill: "#bbdefb"; style.stroke: "#1976d2"; style.font-size: 10 }
+      t2: "-1.6" { style.fill: "#bbdefb"; style.stroke: "#1976d2"; style.font-size: 10 }
+      t3: "-0.5" { style.fill: "#bbdefb"; style.stroke: "#1976d2"; style.font-size: 10 }
+      t4: "-1.0" { style.fill: "#bbdefb"; style.stroke: "#1976d2"; style.font-size: 10 }
+      t5: "[PAD]" { style.fill: "#e0e0e0"; style.stroke: "#9e9e9e"; style.opacity: 0.5; style.font-size: 10 }
+    }
+  }
+
+  seqs -> policy_train: "forward" { style.stroke: "#1976d2"; style.stroke-width: 2 }
+  policy_train -> log_probs: { style.stroke: "#1976d2"; style.stroke-width: 2 }
+}
+
+gae -> phase2: "A" { style.stroke: "#1976d2"; style.stroke-width: 2 }
+
+# Output note
+output_note: |md
+  **Now we have everything for the loss:**
+  - `log_probs` (current policy)
+  - `old_log_probs` (frozen reference)
+  - `advantages` A (from GAE)
+| {
+  style.fill: "#e8f5e9"
+  style.stroke: "#388e3c"
+  style.border-radius: 4
+  style.font-size: 11
+}
+
+phase2 -> output_note: { style.stroke-width: 0 }

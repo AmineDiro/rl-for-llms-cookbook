@@ -1,0 +1,139 @@
+direction: down
+
+# ============================================================================
+# PPO PART 1: ROLLOUT PHASE
+# ============================================================================
+
+title: "Part 1: Rollout (Data Generation)" {
+  style.fill: "#37474f"
+  style.stroke: "#263238"
+  style.font-color: "#ffffff"
+  style.font-size: 20
+  style.bold: true
+  style.border-radius: 8
+}
+
+# ============================================================================
+# PHASE 1: ROLLOUT (Data Generation with Frozen Policy)
+# ============================================================================
+
+phase1: "" {
+  style.fill: "#fafafa"
+  style.stroke: "#9e9e9e"
+  style.border-radius: 8
+
+  direction: right
+
+  # Prompts as batch (vertical stack of sequences with tokenized words)
+  prompts: "Prompts (batch)" {
+    style.fill: "#e0e0e0"
+    style.stroke: "#9e9e9e"
+    style.border-radius: 4
+    style.font-size: 14
+
+    grid-rows: 2
+
+    p1: "" {
+      style.fill: "#eeeeee"
+      style.stroke: "#bdbdbd"
+      style.border-radius: 4
+
+      grid-columns: 4
+      t1: "What\n101" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 10 }
+      t2: "is\n42" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 10 }
+      t3: "2+2\n892" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 10 }
+      t4: "?\n30" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 10 }
+    }
+
+    p2: "" {
+      style.fill: "#eeeeee"
+      style.stroke: "#bdbdbd"
+      style.border-radius: 4
+
+      grid-columns: 4
+      t1: "Explain\n2087" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 10 }
+      t2: "grav\n1456" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 10 }
+      t3: "ity\n523" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 10 }
+      t4: "[PAD]\n0" { style.fill: "#e0e0e0"; style.stroke: "#9e9e9e"; style.opacity: 0.5; style.font-size: 10 }
+    }
+  }
+
+  # Policy with backbone + LM head
+  policy_frozen: |md
+    ## Policy pi_old
+    ### (FROZEN)
+  | {
+    style.fill: "#e0e0e0"
+    style.stroke: "#757575"
+    style.border-radius: 8
+    style.font-size: 14
+  }
+
+  # Outputs: old_log_probs with token boxes
+  outputs: "old_log_probs" {
+    style.fill: "#e0e0e0"
+    style.stroke: "#9e9e9e"
+    style.border-radius: 8
+    style.font-size: 14
+    style.bold: true
+
+    grid-rows: 2
+
+    seq1: "" {
+      style.fill: "#eeeeee"
+      style.stroke: "#bdbdbd"
+      style.border-radius: 4
+
+      grid-columns: 5
+      t1: "-0.5" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 10 }
+      t2: "-1.2" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 10 }
+      t3: "-0.8" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 10 }
+      t4: "-2.1" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 10 }
+      t5: "-0.3" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 10 }
+    }
+
+    seq2: "" {
+      style.fill: "#eeeeee"
+      style.stroke: "#bdbdbd"
+      style.border-radius: 4
+
+      grid-columns: 5
+      t1: "-0.9" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 10 }
+      t2: "-1.8" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 10 }
+      t3: "-0.4" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 10 }
+      t4: "[PAD]" { style.fill: "#e0e0e0"; style.stroke: "#9e9e9e"; style.opacity: 0.5; style.font-size: 10 }
+      t5: "[PAD]" { style.fill: "#e0e0e0"; style.stroke: "#9e9e9e"; style.opacity: 0.5; style.font-size: 10 }
+    }
+  }
+
+  # Responses stored
+  responses: "Generated Responses" {
+    style.fill: "#c8e6c9"
+    style.stroke: "#388e3c"
+    style.border-radius: 4
+    style.font-size: 12
+
+    grid-rows: 2
+    s1: "The answer is 4." { style.fill: "#e8f5e9"; style.stroke: "#388e3c"; style.font-size: 10 }
+    s2: "Gravity is a force..." { style.fill: "#e8f5e9"; style.stroke: "#388e3c"; style.font-size: 10 }
+  }
+
+  prompts -> policy_frozen: "generate" { style.stroke: "#757575"; style.stroke-width: 2 }
+  policy_frozen -> outputs: "log P(token)" { style.stroke: "#757575"; style.stroke-width: 2 }
+  policy_frozen -> responses: "sample" { style.stroke: "#388e3c"; style.stroke-width: 2 }
+}
+
+title -> phase1: { style.stroke-width: 0 }
+
+# Key point
+key_point: |md
+  **Key**: Freeze weights during rollout so `old_log_probs` remain constant.
+  These are our reference for measuring policy drift.
+| {
+  style.fill: "#fff3e0"
+  style.stroke: "#ff9800"
+  style.border-radius: 4
+  style.font-size: 12
+}
+
+phase1 -> key_point: { style.stroke-width: 0 }
