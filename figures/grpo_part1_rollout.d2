@@ -1,0 +1,184 @@
+direction: down
+
+# ============================================================================
+# GRPO PART 1: ROLLOUT - Generate G samples per prompt
+# ============================================================================
+
+title: "Part 1: Rollout (G samples per prompt)" {
+  style.fill: "#4a148c"
+  style.stroke: "#311b92"
+  style.font-color: "#ffffff"
+  style.font-size: 20
+  style.bold: true
+  style.border-radius: 8
+}
+
+key_insight: "KEY INSIGHT: No Value Head needed! Advantages from group statistics." {
+  style.fill: "#ede7f6"
+  style.stroke: "#7c4dff"
+  style.border-radius: 8
+  style.font-size: 16
+  style.bold: true
+}
+
+title -> key_insight: { style.stroke-width: 0 }
+
+# ============================================================================
+# PHASE 1: ROLLOUT - Generate G samples per prompt
+# ============================================================================
+
+phase1: "PHASE 1: ROLLOUT (frozen weights) - Generate G samples per prompt" {
+  style.fill: "#fafafa"
+  style.stroke: "#9e9e9e"
+  style.border-radius: 8
+  style.font-size: 20
+
+  direction: right
+
+  # Prompts - just 2 prompts, each will generate G=2 samples
+  prompts: "Prompts (num_prompts=2)" {
+    style.fill: "#e0e0e0"
+    style.stroke: "#9e9e9e"
+    style.border-radius: 4
+    style.font-size: 16
+
+    grid-rows: 2
+
+    p1: "" {
+      style.fill: "#eeeeee"
+      style.stroke: "#bdbdbd"
+      style.border-radius: 4
+
+      grid-columns: 4
+      t1: "What\n101" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 11 }
+      t2: "is\n42" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 11 }
+      t3: "2+2\n892" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 11 }
+      t4: "?\n30" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 11 }
+    }
+
+    p2: "" {
+      style.fill: "#eeeeee"
+      style.stroke: "#bdbdbd"
+      style.border-radius: 4
+
+      grid-columns: 4
+      t1: "Explain\n2087" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 11 }
+      t2: "grav\n1456" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 11 }
+      t3: "ity\n523" { style.fill: "#f5f5f5"; style.stroke: "#bdbdbd"; style.font-size: 11 }
+      t4: "[PAD]\n0" { style.fill: "#e0e0e0"; style.stroke: "#9e9e9e"; style.opacity: 0.5; style.font-size: 11 }
+    }
+  }
+
+  # Policy (FROZEN)
+  policy_frozen: "Policy π_θ (FROZEN)" {
+    style.fill: "#e0e0e0"
+    style.stroke: "#9e9e9e"
+    style.border-radius: 8
+    style.font-size: 18
+
+    grid-rows: 2
+    grid-gap: 0
+
+    backbone: "LLM Backbone" {
+      style.fill: "#bdbdbd"
+      style.stroke: "#757575"
+      style.border-radius: 4
+      style.font-size: 16
+    }
+
+    lm_head: "LM Head" {
+      style.fill: "#9e9e9e"
+      style.stroke: "#616161"
+      style.border-radius: 4
+      style.font-size: 12
+    }
+
+    backbone -> lm_head: { style.stroke: "#757575" }
+  }
+
+  # Outputs: G=2 samples per prompt, grouped together
+  outputs: "old_log_probs (batch=4, seq_len) - G=2 samples per prompt" {
+    style.fill: "#e0e0e0"
+    style.stroke: "#9e9e9e"
+    style.border-radius: 8
+    style.font-size: 14
+    style.bold: true
+
+    grid-rows: 2
+
+    # Group 1: 2 samples from prompt 1
+    group1: "Group 1 (prompt 1)" {
+      style.fill: "#e1bee7"
+      style.stroke: "#7b1fa2"
+      style.stroke-dash: 3
+      style.border-radius: 4
+      style.font-size: 12
+
+      grid-rows: 2
+
+      s1: "" {
+        style.fill: "#f3e5f5"
+        style.stroke: "#9c27b0"
+        grid-columns: 6
+        t1: "-0.5" { style.fill: "#ede7f6"; style.stroke: "#9c27b0"; style.font-size: 10 }
+        t2: "-1.2" { style.fill: "#ede7f6"; style.stroke: "#9c27b0"; style.font-size: 10 }
+        t3: "-0.8" { style.fill: "#ede7f6"; style.stroke: "#9c27b0"; style.font-size: 10 }
+        t4: "-2.1" { style.fill: "#ede7f6"; style.stroke: "#9c27b0"; style.font-size: 10 }
+        t5: "-0.3" { style.fill: "#ede7f6"; style.stroke: "#9c27b0"; style.font-size: 10 }
+        t6: "-1.5" { style.fill: "#ede7f6"; style.stroke: "#9c27b0"; style.font-size: 10 }
+      }
+
+      s2: "" {
+        style.fill: "#f3e5f5"
+        style.stroke: "#9c27b0"
+        grid-columns: 6
+        t1: "-0.7" { style.fill: "#ede7f6"; style.stroke: "#9c27b0"; style.font-size: 10 }
+        t2: "-1.0" { style.fill: "#ede7f6"; style.stroke: "#9c27b0"; style.font-size: 10 }
+        t3: "-0.9" { style.fill: "#ede7f6"; style.stroke: "#9c27b0"; style.font-size: 10 }
+        t4: "-1.8" { style.fill: "#ede7f6"; style.stroke: "#9c27b0"; style.font-size: 10 }
+        t5: "-0.4" { style.fill: "#ede7f6"; style.stroke: "#9c27b0"; style.font-size: 10 }
+        t6: "-1.2" { style.fill: "#ede7f6"; style.stroke: "#9c27b0"; style.font-size: 10 }
+      }
+    }
+
+    # Group 2: 2 samples from prompt 2
+    group2: "Group 2 (prompt 2)" {
+      style.fill: "#b2dfdb"
+      style.stroke: "#00897b"
+      style.stroke-dash: 3
+      style.border-radius: 4
+      style.font-size: 12
+
+      grid-rows: 2
+
+      s1: "" {
+        style.fill: "#e0f2f1"
+        style.stroke: "#26a69a"
+        grid-columns: 6
+        t1: "-0.9" { style.fill: "#e0f7fa"; style.stroke: "#26a69a"; style.font-size: 10 }
+        t2: "-1.8" { style.fill: "#e0f7fa"; style.stroke: "#26a69a"; style.font-size: 10 }
+        t3: "-0.4" { style.fill: "#e0f7fa"; style.stroke: "#26a69a"; style.font-size: 10 }
+        t4: "-1.1" { style.fill: "#e0f7fa"; style.stroke: "#26a69a"; style.font-size: 10 }
+        t5: "[PAD]" { style.fill: "#e0e0e0"; style.stroke: "#9e9e9e"; style.opacity: 0.5; style.font-size: 10 }
+        t6: "[PAD]" { style.fill: "#e0e0e0"; style.stroke: "#9e9e9e"; style.opacity: 0.5; style.font-size: 10 }
+      }
+
+      s2: "" {
+        style.fill: "#e0f2f1"
+        style.stroke: "#26a69a"
+        grid-columns: 6
+        t1: "-1.1" { style.fill: "#e0f7fa"; style.stroke: "#26a69a"; style.font-size: 10 }
+        t2: "-1.5" { style.fill: "#e0f7fa"; style.stroke: "#26a69a"; style.font-size: 10 }
+        t3: "-0.6" { style.fill: "#e0f7fa"; style.stroke: "#26a69a"; style.font-size: 10 }
+        t4: "-0.9" { style.fill: "#e0f7fa"; style.stroke: "#26a69a"; style.font-size: 10 }
+        t5: "-0.5" { style.fill: "#e0f7fa"; style.stroke: "#26a69a"; style.font-size: 10 }
+        t6: "[PAD]" { style.fill: "#e0e0e0"; style.stroke: "#9e9e9e"; style.opacity: 0.5; style.font-size: 10 }
+      }
+    }
+  }
+
+  prompts -> policy_frozen: "sample G=2 times" { style.stroke: "#757575"; style.stroke-width: 2 }
+  policy_frozen -> outputs: "store" { style.stroke: "#757575"; style.stroke-width: 2 }
+}
+
+key_insight -> phase1: { style.stroke-width: 0 }
